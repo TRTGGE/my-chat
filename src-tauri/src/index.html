@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Chat</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", sans-serif;
+    }
+    body {
+      background: #36393f;
+      color: white;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-bar {
+      background: #2f3136;
+      padding: 12px 16px;
+      border-bottom: 1px solid #202225;
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      z-index: 20;
+      position: relative;
+    }
+    .top-btn {
+      background: #40444b;
+      color: #b9bbbe;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+    .top-btn:hover {
+      background: #5865f2;
+      color: white;
+    }
+    .top-btn.active {
+      background: #5865f2;
+      color: white;
+    }
+    .settings-cog {
+      background: none;
+      border: none;
+      color: #b9bbbe;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 8px;
+      line-height: 1;
+    }
+    .settings-cog:hover {
+      color: white;
+    }
+    .settings-menu {
+      position: absolute;
+      top: 50px;
+      right: 20px;
+      background: #2f3136;
+      border: 1px solid #202225;
+      border-radius: 6px;
+      padding: 12px;
+      z-index: 100;
+      min-width: 260px;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .settings-menu.open {
+      display: block;
+    }
+    .setting-item {
+      padding: 8px 12px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .setting-item:hover {
+      background: #3a3c43;
+    }
+    .setting-item.selected {
+      background: #5865f2;
+      color: white;
+    }
+    .container {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 240px;
+      background: #2f3136;
+      border-right: 1px solid #202225;
+      transition: transform 0.25s ease;
+      transform: translateX(-100%);
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      z-index: 10;
+      padding: 16px 0;
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .friends-list {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .friend {
+      padding: 10px 16px;
+      color: #b9bbbe;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .friend:hover {
+      background: #3a3c43;
+    }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #747f8d;
+      flex-shrink: 0;
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #36393f;
+      transition: margin-left 0.25s ease;
+      margin-left: 0;
+    }
+    .main.shifted {
+      margin-left: 240px;
+    }
+    #messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      max-width: 80%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      word-wrap: break-word;
+    }
+    /* Default: Discord style (all left) */
+    .msg {
+      align-self: flex-start;
+      background: #40444b;
+    }
+    /* Split style 1: your messages on right */
+    body.split-me-right .msg.self {
+      align-self: flex-end;
+      background: #5865f2;
+      color: white;
+    }
+    body.split-me-right .msg.other {
+      align-self: flex-start;
+      background: #40444b;
+    }
+    /* Split style 2: your messages on left */
+    body.split-me-left .msg.self {
+      align-self: flex-start;
+      background: #5865f2;
+      color: white;
+    }
+    body.split-me-left .msg.other {
+      align-self: flex-end;
+      background: #40444b;
+    }
+    .system-msg {
+      color: #a9a9a9;
+      font-size: 0.9em;
+      text-align: center;
+      margin: 16px 0;
+    }
+    .input-area {
+      padding: 12px 16px;
+      background: #40444b;
+      display: flex;
+      gap: 8px;
+    }
+    #input {
+      flex: 1;
+      background: #3a3c43;
+      border: none;
+      padding: 10px;
+      border-radius: 5px;
+      color: white;
+      font-size: 16px;
+    }
+    #input:focus {
+      outline: 1px solid #5865f2;
+    }
+    button {
+      background: #5865f2;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="split-me-right"> <!-- default to your messages on right -->
+
+  <div class="top-bar">
+    <button class="top-btn" onclick="toggleFriends()">Friends</button>
+    <button class="top-btn" onclick="addFriend()">Add Friend</button>
+    <button class="settings-cog" onclick="toggleSettings()">⚙️</button>
+
+    <div class="settings-menu" id="settings-menu">
+      <div class="setting-item" onclick="setMessageStyle('split-me-right')">Split: your messages on right</div>
+      <div class="setting-item" onclick="setMessageStyle('split-me-left')">Split: your messages on left</div>
+      <div class="setting-item" onclick="setMessageStyle('discord')">Discord style (all left)</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="sidebar" id="friends-sidebar">
+      <div class="friends-list" id="friends-list">
+        <!-- Friends appear here -->
+      </div>
+    </div>
+
+    <div class="main" id="main-chat">
+      <div id="messages"></div>
+      <div class="input-area">
+        <input id="input" placeholder="Message someone..." />
+        <button onclick="send()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedFriend = null;
+    let messageStyle = 'split-me-right'; // default
+
+    function toggleFriends() {
+      const sidebar = document.getElementById("friends-sidebar");
+      const main = document.getElementById("main-chat");
+      sidebar.classList.toggle("open");
+      main.classList.toggle("shifted");
+    }
+
+    function toggleSettings() {
+      document.getElementById("settings-menu").classList.toggle("open");
+    }
+
+    function setMessageStyle(style) {
+      messageStyle = style;
+      document.body.className = style; // applies the correct class to body
+      toggleSettings(); // close menu
+    }
+
+    function addFriend() {
+      const name = prompt("Enter friend's username:");
+      if (!name || name.trim() === "") return;
+      const trimmedName = name.trim();
+      const div = document.createElement("div");
+      div.className = "friend";
+      div.innerHTML = `
+        <div class="avatar"></div>
+        <span>${trimmedName}</span>
+      `;
+      div.onclick = () => selectFriend(trimmedName);
+      document.getElementById("friends-list").appendChild(div);
+      // Auto-open sidebar after adding
+      if (!document.getElementById("friends-sidebar").classList.contains("open")) {
+        toggleFriends();
+      }
+    }
+
+    function selectFriend(name) {
+      selectedFriend = name;
+      document.getElementById("input").placeholder = `Message ${name}...`;
+      const messages = document.getElementById("messages");
+      messages.innerHTML = "";
+      const system = document.createElement("div");
+      system.className = "system-msg";
+      system.textContent = `Started chatting with ${name}`;
+      messages.appendChild(system);
+      // Keep sidebar open
+      if (!document.getElementById("friends-sidebar").classList.contains("open")) {
+        toggleFriends();
+      }
+    }
+
+    function send() {
+      let txt = document.getElementById("input").value.trim();
+      if (!txt) return;
+      let msg = document.createElement("div");
+      msg.className = "msg self"; // always add self class; styling depends on body class
+      msg.textContent = txt;
+      document.getElementById("messages").appendChild(msg);
+      msg.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("input").value = "";
+    }
+
+    document.getElementById("input").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") send();
+    });
+  </script>
+</body>
+</html>
